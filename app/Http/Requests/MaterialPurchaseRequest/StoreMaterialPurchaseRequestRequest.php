@@ -1,7 +1,8 @@
 <?php
 
-namespace App\Http\Requests;
+namespace App\Http\Requests\MaterialPurchaseRequest;
 
+use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -12,7 +13,7 @@ class StoreMaterialPurchaseRequestRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return true;
     }
 
     /**
@@ -23,7 +24,14 @@ class StoreMaterialPurchaseRequestRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'number' => ['required', 'string', 'max:255'],
+            'requester' => ['required', 'exists:users,id'],
+            'quantity' => ['required' ,'integer'],
+            'unit' => ['nullable', 'string', 'max:255'],
+            'description' => ['required', 'string'],
+            'status' => [],
+            'processing' => [],
+            'image' => [],
         ];
     }
 }

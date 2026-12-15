@@ -1,10 +1,12 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Controller;
+use App\Http\Requests\MaterialPurchaseRequest\StoreMaterialPurchaseRequestRequest;
+use App\Http\Requests\MaterialPurchaseRequest\UpdateMaterialPurchaseRequestRequest;
 use App\Models\MaterialPurchaseRequest;
-use App\Http\Requests\StoreMaterialPurchaseRequestRequest;
-use App\Http\Requests\UpdateMaterialPurchaseRequestRequest;
+
 
 class MaterialPurchaseRequestController extends Controller
 {
