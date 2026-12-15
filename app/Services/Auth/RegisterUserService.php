@@ -15,6 +15,7 @@ class RegisterUserService
     {
         $user = User::create([
             'name' => $data['name'],
+            'department' => $data['department'],
             'email' => $data['email'],
             'password' => Hash::make($data['password']),
         ]);

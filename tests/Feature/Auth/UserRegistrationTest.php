@@ -12,6 +12,7 @@ pest()->use(RefreshDatabase::class);
 test('user can register', function () {
     $this->postJson('/api/auth/register', [
         'name' => 'Jane Doe',
+        'department' => 'Operations',
         'email' => 'jane@example.com',
         'password' => 'password123',
         'password_confirmation' => 'password123',
@@ -24,7 +25,10 @@ test('user can register', function () {
         ])
         ->assertJsonPath('success', true);
 
-    assertDatabaseHas('users', ['email' => 'jane@example.com']);
+    assertDatabaseHas('users', [
+        'email' => 'jane@example.com',
+        'department' => 'Operations',
+    ]);
 });
 
 test('register fails with duplicate email', function () {
@@ -32,6 +36,7 @@ test('register fails with duplicate email', function () {
 
     $this->postJson('/api/auth/register', [
         'name' => 'Jane Doe',
+        'department' => 'Operations',
         'email' => 'jane@example.com',
         'password' => 'password123',
         'password_confirmation' => 'password123',
@@ -43,6 +48,7 @@ test('register fails with duplicate email', function () {
 test('registration validation rejects invalid payloads', function (array $overrides, string $field) {
     $payload = array_merge([
         'name' => 'Jane Doe',
+        'department' => 'Operations',
         'email' => 'jane@example.com',
         'password' => 'password123',
         'password_confirmation' => 'password123',
@@ -53,6 +59,7 @@ test('registration validation rejects invalid payloads', function (array $overri
         ->assertJsonValidationErrors($field);
 })->with([
     'missing name' => [['name' => ''], 'name'],
+    'missing department' => [['department' => ''], 'department'],
     'malformed email' => [['email' => 'not-an-email'], 'email'],
     'short password' => [
         [
@@ -75,6 +82,7 @@ test('registered user emits the Laravel registered event', function () {
 
     $this->postJson('/api/auth/register', [
         'name' => 'Jane Doe',
+        'department' => 'Operations',
         'email' => 'jane@example.com',
         'password' => 'password123',
         'password_confirmation' => 'password123',

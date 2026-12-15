@@ -1,0 +1,8 @@
+$kind: collection
+variables:
+  base_url: ""
+  token: ""
+auth:
+  - id: 57ee1d66-00b2-43e3-9765-831719e96553
+    type: bearer
+    name: Bearer Token
