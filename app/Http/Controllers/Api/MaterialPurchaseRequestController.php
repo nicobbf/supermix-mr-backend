@@ -4,49 +4,54 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\MaterialPurchaseRequest\StoreMaterialPurchaseRequestRequest;
-use App\Http\Requests\MaterialPurchaseRequest\UpdateMaterialPurchaseRequestRequest;
 use App\Models\MaterialPurchaseRequest;
-
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class MaterialPurchaseRequestController extends Controller
 {
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request): JsonResponse
     {
-        //
+        $user = $request->user();
+        $requests = MaterialPurchaseRequest::query();
+
+        if (strcasecmp($user->department, 'warehouse') !== 0) {
+            $requests->whereHas('requesterUser', function (Builder $query) use ($user) {
+                $query->where('department', $user->department);
+            });
+        }
+
+        return response()->json($requests->get());
     }
 
     /**
      * Store a newly created resource in storage.
      */
-    public function store(StoreMaterialPurchaseRequestRequest $request)
+    public function store(StoreMaterialPurchaseRequestRequest $request): JsonResponse
     {
-        //
+        $materialPurchaseRequest = MaterialPurchaseRequest::query()->create($request->validated());
+
+        return response()->json($materialPurchaseRequest, 201);
     }
 
     /**
      * Display the specified resource.
      */
-    public function show(MaterialPurchaseRequest $materialPurchaseRequest)
+    public function show(Request $request, MaterialPurchaseRequest $mr): JsonResponse
     {
-        //
-    }
+        $user = $request->user();
+        $requester = $mr->requesterUser;
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(UpdateMaterialPurchaseRequestRequest $request, MaterialPurchaseRequest $materialPurchaseRequest)
-    {
-        //
-    }
+        abort_unless(
+            strcasecmp($user->department, 'warehouse') === 0
+                || strcasecmp($requester->department, $user->department) === 0,
+            404
+        );
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(MaterialPurchaseRequest $materialPurchaseRequest)
-    {
-        //
+        return response()->json($mr);
     }
 }

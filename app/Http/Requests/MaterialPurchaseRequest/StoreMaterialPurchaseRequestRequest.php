@@ -13,7 +13,7 @@ class StoreMaterialPurchaseRequestRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        return strcasecmp($this->user()?->department ?? '', 'warehouse') === 0;
     }
 
     /**
@@ -24,14 +24,13 @@ class StoreMaterialPurchaseRequestRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'number' => ['required', 'string', 'max:255'],
-            'requester' => ['required', 'exists:users,id'],
-            'quantity' => ['required' ,'integer'],
-            'unit' => ['nullable', 'string', 'max:255'],
+            'number' => ['required', 'string', 'max:255', 'unique:material_purchase_request,number'],
+            'requester' => ['required', 'integer', 'exists:users,id'],
+            'quantity' => ['required', 'integer', 'min:1'],
+            'unit' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string'],
-            'status' => [],
-            'processing' => [],
-            'image' => [],
+            'status' => ['sometimes', 'in:processing,completed,canceled'],
+            'image' => ['required', 'string', 'max:255'],
         ];
     }
 }

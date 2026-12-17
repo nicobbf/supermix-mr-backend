@@ -2,9 +2,25 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Relations\Pivot;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class MaterialPurchaseRequest extends Pivot
+class MaterialPurchaseRequest extends Model
 {
-    //
+    protected $table = 'material_purchase_request';
+
+    protected $fillable = [
+        'number',
+        'requester',
+        'quantity',
+        'unit',
+        'description',
+        'status',
+        'image',
+    ];
+
+    public function requesterUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'requester');
+    }
 }
