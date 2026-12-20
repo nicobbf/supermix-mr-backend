@@ -30,7 +30,7 @@ class StoreMaterialPurchaseRequestRequest extends FormRequest
             'unit' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string'],
             'status' => ['sometimes', 'in:processing,completed,canceled'],
-            'image' => ['required', 'string', 'max:255'],
+            'image' => ['required', 'image', 'max:10240'],
         ];
     }
 }

@@ -2,30 +2,78 @@
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
 
 test('warehouse users can create an MR for a requester in another department', function () {
     $warehouseUser = User::factory()->create(['department' => 'warehouse']);
     $requester = User::factory()->create(['department' => 'operations']);
+    Storage::fake('public');
+
+    $response = $this->actingAs($warehouseUser)
+        ->post('/api/mr', [
+            'number' => 'MR-001',
+            'requester' => $requester->id,
+            'quantity' => 3,
+            'unit' => 'pieces',
+            'description' => 'Replacement parts',
+            'image' => UploadedFile::fake()->image('replacement-parts.png'),
+        ], ['Accept' => 'application/json'])
+        ->assertCreated();
+
+    $imagePath = $response->json('image');
+
+    expect($imagePath)->toBeString()
+        ->and(Storage::disk('public')->exists($imagePath))->toBeTrue();
+
+    $response->assertJsonPath('requester', $requester->id);
+
+    $this->assertDatabaseHas('material_purchase_request', [
+        'number' => 'MR-001',
+        'requester' => $requester->id,
+        'image' => $imagePath,
+    ]);
+});
+
+test('creating an MR requires an uploaded image', function () {
+    $warehouseUser = User::factory()->create(['department' => 'warehouse']);
+    $requester = User::factory()->create(['department' => 'operations']);
 
     $this->actingAs($warehouseUser)
         ->postJson('/api/mr', [
-            'number' => 'MR-001',
+            'number' => 'MR-006',
             'requester' => $requester->id,
             'quantity' => 3,
             'unit' => 'pieces',
             'description' => 'Replacement parts',
             'image' => 'requests/replacement-parts.png',
         ])
-        ->assertCreated()
-        ->assertJsonPath('requester', $requester->id);
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('image');
 
-    $this->assertDatabaseHas('material_purchase_request', [
-        'number' => 'MR-001',
-        'requester' => $requester->id,
-    ]);
+    $this->assertDatabaseCount('material_purchase_request', 0);
+});
+
+test('creating an MR rejects images larger than 10 MB', function () {
+    $warehouseUser = User::factory()->create(['department' => 'warehouse']);
+    $requester = User::factory()->create(['department' => 'operations']);
+
+    $this->actingAs($warehouseUser)
+        ->post('/api/mr', [
+            'number' => 'MR-007',
+            'requester' => $requester->id,
+            'quantity' => 3,
+            'unit' => 'pieces',
+            'description' => 'Replacement parts',
+            'image' => UploadedFile::fake()->image('large.png')->size(10241),
+        ], ['Accept' => 'application/json'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('image');
+
+    $this->assertDatabaseCount('material_purchase_request', 0);
 });
 
 test('users outside warehouse cannot create an MR', function () {

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Helpers\MaterialPurchaseRequestImageStorage;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\MaterialPurchaseRequest\StoreMaterialPurchaseRequestRequest;
 use App\Models\MaterialPurchaseRequest;
@@ -31,9 +32,13 @@ class MaterialPurchaseRequestController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(StoreMaterialPurchaseRequestRequest $request): JsonResponse
-    {
-        $materialPurchaseRequest = MaterialPurchaseRequest::query()->create($request->validated());
+    public function store(
+        StoreMaterialPurchaseRequestRequest $request,
+        MaterialPurchaseRequestImageStorage $imageStorage
+    ): JsonResponse {
+        $data = $request->validated();
+        $data['image'] = $imageStorage->store($data['image']);
+        $materialPurchaseRequest = MaterialPurchaseRequest::query()->create($data);
 
         return response()->json($materialPurchaseRequest, 201);
     }
