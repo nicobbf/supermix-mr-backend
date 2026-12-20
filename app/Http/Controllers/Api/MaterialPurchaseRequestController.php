@@ -37,7 +37,7 @@ class MaterialPurchaseRequestController extends Controller
         MaterialPurchaseRequestImageStorage $imageStorage
     ): JsonResponse {
         $data = $request->validated();
-        $data['image'] = $imageStorage->store($data['image']);
+        $data['image'] = $imageStorage->store($data['image'] ?? null);
         $materialPurchaseRequest = MaterialPurchaseRequest::query()->create($data);
 
         return response()->json($materialPurchaseRequest, 201);
