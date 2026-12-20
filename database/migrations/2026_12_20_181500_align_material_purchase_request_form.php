@@ -1,26 +1,26 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration
-{
+return new class extends Migration {
     public function up(): void
     {
         Schema::table('material_purchase_request', function (Blueprint $table) {
             $table->string('image')->nullable()->change();
+            $table->enum('status', ['processing', 'pending', 'completed', 'canceled'])
+                ->default('processing')
+                ->change();
         });
-
-        DB::statement("ALTER TABLE material_purchase_request MODIFY status ENUM('processing', 'pending', 'completed', 'canceled') NOT NULL DEFAULT 'processing'");
     }
 
     public function down(): void
     {
-        DB::statement("ALTER TABLE material_purchase_request MODIFY status ENUM('processing', 'completed', 'canceled') NOT NULL DEFAULT 'processing'");
-
         Schema::table('material_purchase_request', function (Blueprint $table) {
+            $table->enum('status', ['processing', 'completed', 'canceled'])
+                ->default('processing')
+                ->change();
             $table->string('image')->nullable(false)->change();
         });
     }
