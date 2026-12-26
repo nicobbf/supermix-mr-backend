@@ -5,7 +5,7 @@ namespace App\Http\Resources;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-class MaterialRequestResourceResource extends JsonResource
+class MaterialRequestResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
