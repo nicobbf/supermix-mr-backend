@@ -8,4 +8,4 @@ Route::apiResource('mr', MaterialPurchaseRequestController::class)
     ->only(['index', 'store', 'show'])
     ->middleware('auth:sanctum');
 
-Route::get('mr/requesters', MaterialPurchaseRequestersController::class);
+Route::get('mr-requesters', MaterialPurchaseRequestersController::class);
