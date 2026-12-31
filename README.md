@@ -1,88 +1,99 @@
-# Laravel REST API Auth Starter Kit
+# Supermix Material Request API
 
-A Laravel 13 starter kit for building JSON APIs with user registration, Sanctum personal access tokens, email verification, and password reset flows.
+A Laravel 13 JSON API for user authentication and material purchase request management. It provides Sanctum bearer-token authentication and department-aware access to purchase requests.
 
 ## Features
 
-- Registration and login with bearer tokens
-- Logout revokes the current token; a new login revokes the user's existing tokens
-- Authenticated profile endpoint
-- Email verification and password reset links for a frontend application
-- Form Request validation, API resources, and a shared JSON response helper
-- Pest feature tests for authentication flows
+- User registration, login, logout, and authenticated profile
+- Email verification and password reset flows
+- Sanctum personal access tokens
+- Material purchase request listing, creation, detail, and updates
+- Warehouse-only request creation and updates
+- Department-based request visibility
+- Requester lookup endpoint
+- Interactive API documentation powered by Scramble
+- Pest feature tests
 
 ## Requirements
 
-- PHP 8.3 or newer with the extensions required by Laravel
+- PHP 8.3 or newer
 - Composer
-- MySQL 8 (or another Laravel-supported database)
-- Node.js and npm only if you plan to build or run the included frontend assets
-- Docker Compose instead of a local PHP/MySQL setup, if using the Docker option
+- MySQL 8 or another Laravel-supported database
+- Node.js and npm for the optional Vite assets
+- Docker Compose for the containerized setup
 
-## Quick start
+## Local setup
 
 ```bash
-git clone https://github.com/Wowmeww/Laravel-REST-API-Auth-Starter-Kit.git
-cd Laravel-REST-API-Auth-Starter-Kit
+git clone https://github.com/nicobbf/supermix-mr-backend.git
+cd supermix-mr-backend
 composer install
 cp .env.example .env
 php artisan key:generate
 ```
 
-Create the database named `laravel_backend_starter_kit`, then set `DB_*` values in `.env` to match your database. The example config uses MySQL on `127.0.0.1:3306` with username `root` and password `secret`.
-
-Run migrations and start the development server:
+Create a MySQL database, then update `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD` in `.env`. The default database name is `laravel_backend_starter_kit`.
 
 ```bash
 php artisan migrate
 php artisan serve
 ```
 
-The API base URL is `http://localhost:8000/api`. Mail uses Laravel's `log` driver by default, so reset and verification messages are written to `storage/logs/laravel.log`. Set `FRONTEND_URL` to the origin of your frontend; links are generated for its `/reset-password` route and signed verification URL.
+The API is available at `http://localhost:8000/api`. Interactive API documentation is available at `http://localhost:8000/docs/api`.
 
-## Docker
+To include the demo seed data:
 
-The Compose setup exposes the API on port `8001`. MySQL listens on port `3306` inside the Compose network and is not published to the host:
+```bash
+php artisan db:seed
+```
+
+Mail uses Laravel's `log` driver by default. Verification and password-reset messages are written to `storage/logs/laravel.log`. Set `FRONTEND_URL` to the frontend origin for reset links.
+
+## Docker setup
+
+Copy `.env.example` to `.env` and keep `DB_HOST=mysql` for Compose. Set `DOCKER_CONTAINER_NAME`, `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD`, then start the services:
 
 ```bash
 cp .env.example .env
-```
-
-For Docker, set the database values in `.env` to:
-
-```dotenv
-DB_HOST=mysql
-DB_DATABASE=laravel_backend_starter_kit
-DB_USERNAME=root
-DB_PASSWORD=secret
-```
-
-Then build and start the services, generate the app key, and migrate:
-
-```bash
-docker compose up -d --build
+docker compose up --build -d
 docker compose exec app php artisan key:generate
 docker compose exec app php artisan migrate
 ```
 
-The API is available at `http://localhost:8001/api`. Stop the services with `docker compose down`. To also delete the database volume, run `docker compose down -v`.
+The API is available at `http://localhost:8001/api`, and the documentation is at `http://localhost:8001/docs/api`. Stop the services with `docker compose down`; add `-v` to remove the MySQL volume.
 
-## Authentication endpoints
+See [README.Docker.md](README.Docker.md) for the Docker-specific reference.
 
-All routes are prefixed with `/api/auth`.
+## API overview
 
-| Method | Endpoint | Access | Purpose |
-| --- | --- | --- | --- |
-| `POST` | `/register` | Public | Create a user and issue a token |
-| `POST` | `/login` | Public | Authenticate and issue a token |
-| `POST` | `/logout` | Bearer token | Revoke the current token |
-| `GET` | `/me` | Bearer token | Return the authenticated user |
-| `POST` | `/forgot-password` | Public | Send a password reset link |
-| `POST` | `/reset-password` | Public | Reset a password using its token |
-| `GET` | `/email/verify/{id}/{hash}` | Signed URL | Verify an email address |
-| `POST` | `/email/verification-notification` | Bearer token | Resend verification email |
+All API routes are under `/api`.
+
+### Authentication
+
+| Method | Endpoint | Access |
+| --- | --- | --- |
+| `POST` | `/api/auth/register` | Public |
+| `POST` | `/api/auth/login` | Public |
+| `POST` | `/api/auth/logout` | Bearer token |
+| `GET` | `/api/auth/me` | Bearer token |
+| `POST` | `/api/auth/forgot-password` | Public |
+| `POST` | `/api/auth/reset-password` | Public |
+| `GET` | `/api/auth/email/verify/{id}/{hash}` | Signed URL |
+| `POST` | `/api/auth/email/verification-notification` | Bearer token |
+
+### Material purchase requests
+
+| Method | Endpoint | Access |
+| --- | --- | --- |
+| `GET` | `/api/mr` | Bearer token |
+| `POST` | `/api/mr` | Bearer token; Warehouse department |
+| `GET` | `/api/mr/{mr}` | Bearer token |
+| `PUT`/`PATCH` | `/api/mr/{mr}` | Bearer token; Warehouse department |
+| `GET` | `/api/mr-requesters` | Public |
 
 Protected endpoints require `Authorization: Bearer <token>`.
+
+Warehouse users can view every request. Users in other departments see requests whose assigned requester belongs to the same department.
 
 ### Example: register
 
@@ -93,18 +104,38 @@ curl -X POST http://localhost:8000/api/auth/register \
   -d '{"name":"Jane Doe","email":"jane@example.com","password":"password","password_confirmation":"password"}'
 ```
 
-Use the returned `data.token` as the bearer token for protected endpoints. Request validation and response fields are defined by the Form Requests, API Resource, and `ApiResponse` helper in `app/`.
+Use the returned token as the bearer token:
+
+```bash
+curl http://localhost:8000/api/auth/me \
+  -H 'Accept: application/json' \
+  -H 'Authorization: Bearer YOUR_TOKEN'
+```
+
+### Example: create a material purchase request
+
+Warehouse users can submit a JSON request:
+
+```bash
+curl -X POST http://localhost:8000/api/mr \
+  -H 'Accept: application/json' \
+  -H 'Authorization: Bearer YOUR_TOKEN' \
+  -H 'Content-Type: application/json' \
+  -d '{"number":"MR-1001","requester":1,"quantity":12,"unit":"pcs","description":"Replacement fasteners","status":"pending","remarks":"Order in sealed bags"}'
+```
+
+The request fields are `number`, `requester`, `quantity`, `unit`, `description`, optional `status`, optional `image`, and optional `remarks`. Valid statuses are `processing`, `pending`, `completed`, and `canceled`. An image may be uploaded as multipart form data and is limited to 10 MB.
 
 ## Configuration
 
 - `FRONTEND_URL`: frontend origin used to generate password reset and email verification links.
 - `TOKEN_EXPIRATION`: Sanctum token lifetime in minutes; defaults to `60`.
-- `MAIL_*`: mail transport settings. The default `log` mailer is useful for local development.
-- `DB_*`: database connection settings. In Docker, `DB_HOST` must be `mysql`.
+- `MAIL_*`: mail transport settings.
+- `DB_*`: database connection settings.
+- `DOCKER_CONTAINER_NAME`: container name prefix used by Docker Compose.
+- `DB_HOST`: use `mysql` inside Docker Compose.
 
 ## Tests
-
-Run the Pest suite with:
 
 ```bash
 php artisan test
@@ -112,4 +143,4 @@ php artisan test
 
 ## License
 
-`composer.json` declares the MIT license. The repository does not currently include a `LICENSE` file.
+The repository declares the MIT license in `composer.json`.
