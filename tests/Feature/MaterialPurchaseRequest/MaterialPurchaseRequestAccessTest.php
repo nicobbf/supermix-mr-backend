@@ -20,6 +20,7 @@ test('warehouse users can create an MR for a requester in another department', f
             'quantity' => 3,
             'unit' => 'pieces',
             'description' => 'Replacement parts',
+            'remarks' => 'Needed before the scheduled maintenance.',
             'image' => UploadedFile::fake()->image('replacement-parts.png'),
         ], ['Accept' => 'application/json'])
         ->assertCreated();
@@ -30,11 +31,17 @@ test('warehouse users can create an MR for a requester in another department', f
         ->and(Storage::disk('public')->exists($imagePath))->toBeTrue();
 
     $response->assertJsonPath('requester', $requester->id);
+    $response->assertJsonPath('remarks', 'Needed before the scheduled maintenance.');
+
+    $this->getJson("/api/mr/{$response->json('id')}")
+        ->assertSuccessful()
+        ->assertJsonPath('remarks', 'Needed before the scheduled maintenance.');
 
     $this->assertDatabaseHas('material_purchase_request', [
         'number' => 'MR-001',
         'requester' => $requester->id,
         'image' => $imagePath,
+        'remarks' => 'Needed before the scheduled maintenance.',
     ]);
 });
 

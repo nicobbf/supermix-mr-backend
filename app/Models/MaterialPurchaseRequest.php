@@ -17,6 +17,7 @@ class MaterialPurchaseRequest extends Model
         'description',
         'status',
         'image',
+        'remarks',
     ];
 
     public function requesterUser(): BelongsTo
