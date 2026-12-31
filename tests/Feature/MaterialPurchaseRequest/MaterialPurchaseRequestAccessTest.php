@@ -153,7 +153,68 @@ test('users outside warehouse cannot update or delete MRs', function () {
 
     $this->actingAs($user)
         ->putJson("/api/mr/{$mrId}", ['description' => 'Changed request'])
-        ->assertMethodNotAllowed();
+        ->assertForbidden();
 
     $this->deleteJson("/api/mr/{$mrId}")->assertMethodNotAllowed();
+});
+
+test('warehouse users can partially update an MR without clearing its image', function () {
+    $warehouseUser = User::factory()->create(['department' => 'warehouse']);
+    $requester = User::factory()->create(['department' => 'operations']);
+    $mrId = DB::table('material_purchase_request')->insertGetId([
+        'number' => 'MR-008',
+        'requester' => $requester->id,
+        'quantity' => 3,
+        'unit' => 'pieces',
+        'description' => 'Replacement parts',
+        'status' => 'processing',
+        'image' => 'material-purchase-requests/existing.png',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $this->actingAs($warehouseUser)
+        ->patchJson("/api/mr/{$mrId}", ['description' => 'Updated replacement parts'])
+        ->assertSuccessful()
+        ->assertJsonPath('description', 'Updated replacement parts')
+        ->assertJsonPath('image', 'material-purchase-requests/existing.png')
+        ->assertJsonPath('number', 'MR-008');
+
+    $this->assertDatabaseHas('material_purchase_request', [
+        'id' => $mrId,
+        'description' => 'Updated replacement parts',
+        'image' => 'material-purchase-requests/existing.png',
+    ]);
+});
+
+test('warehouse users can replace an MR image', function () {
+    $warehouseUser = User::factory()->create(['department' => 'warehouse']);
+    $requester = User::factory()->create(['department' => 'operations']);
+    $mrId = DB::table('material_purchase_request')->insertGetId([
+        'number' => 'MR-009',
+        'requester' => $requester->id,
+        'quantity' => 1,
+        'unit' => 'pieces',
+        'description' => 'Replacement parts',
+        'image' => 'material-purchase-requests/existing.png',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    Storage::fake('public');
+
+    $response = $this->actingAs($warehouseUser)
+        ->patch('/api/mr/'.$mrId, [
+            'image' => UploadedFile::fake()->image('replacement.png'),
+        ], ['Accept' => 'application/json'])
+        ->assertSuccessful();
+
+    $imagePath = $response->json('image');
+
+    expect($imagePath)->toBeString()
+        ->and(Storage::disk('public')->exists($imagePath))->toBeTrue();
+
+    $this->assertDatabaseHas('material_purchase_request', [
+        'id' => $mrId,
+        'image' => $imagePath,
+    ]);
 });
